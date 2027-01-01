@@ -17,13 +17,13 @@ internal sealed partial class DiagnosticsCollector : IDisposable
 
     private sealed record Tracked(RequestCapture Capture, int SpanId, int? ParentId);
 
-    private readonly DiagnosticsOptions _options;
-    private readonly ActivityListener _listener;
+    private readonly DiagnosticsOptions options;
+    private readonly ActivityListener listener;
 
     public DiagnosticsCollector(IOptions<DiagnosticsOptions> options)
     {
-        _options = options.Value;
-        _listener = new ActivityListener
+        this.options = options.Value;
+        listener = new ActivityListener
         {
             ShouldListenTo = source => IsWanted(source.Name),
             // AllData, not AllDataAndRecorded: an OpenTelemetry exporter's own sampling decision is left alone.
@@ -32,12 +32,12 @@ internal sealed partial class DiagnosticsCollector : IDisposable
             ActivityStarted = OnStarted,
             ActivityStopped = OnStopped,
         };
-        ActivitySource.AddActivityListener(_listener);
+        ActivitySource.AddActivityListener(listener);
     }
 
     private bool IsWanted(string source) =>
         source is Diag.SourceName or "System.Net.Http" or "Npgsql"
-        || _options.AdditionalSources.Any(wanted => wanted.EndsWith('*')
+        || options.AdditionalSources.Any(wanted => wanted.EndsWith('*')
             ? source.StartsWith(wanted[..^1], StringComparison.Ordinal)
             : source == wanted);
 
@@ -118,7 +118,7 @@ internal sealed partial class DiagnosticsCollector : IDisposable
 
         span.Name = DescribeSql(sql);
         span.Hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)), 0, 4).ToLowerInvariant();
-        if (_options.IncludeSql) span.Detail = sql;
+        if (options.IncludeSql) span.Detail = sql;
         if (GetQueryTag(sql) is { } tag) span.Tags = new() { ["query_tag"] = tag };
     }
 
@@ -181,5 +181,5 @@ internal sealed partial class DiagnosticsCollector : IDisposable
         RegexOptions.IgnoreCase)]
     private static partial Regex SqlTable();
 
-    public void Dispose() => _listener.Dispose();
+    public void Dispose() => listener.Dispose();
 }

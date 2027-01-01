@@ -8,13 +8,13 @@ internal sealed class RequestCapture(object owner, int maxSpans)
 {
     private static readonly AsyncLocal<RequestCapture?> CurrentCapture = new();
 
-    private readonly List<WireSpan> _spans = [];
-    private readonly DateTime _startedUtc = DateTime.UtcNow;
-    private readonly long _startedTimestamp = Stopwatch.GetTimestamp();
-    private readonly TaskCompletionSource _completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private int _lastSpanId;
-    private int _dropped;
-    private double _durationMs;
+    private readonly List<WireSpan> spans = [];
+    private readonly DateTime startedUtc = DateTime.UtcNow;
+    private readonly long startedTimestamp = Stopwatch.GetTimestamp();
+    private readonly TaskCompletionSource completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int lastSpanId;
+    private int dropped;
+    private double durationMs;
 
     public static RequestCapture? Current
     {
@@ -29,32 +29,32 @@ internal sealed class RequestCapture(object owner, int maxSpans)
     public string Route { get; set; } = "";
     public int Status { get; set; }
     public string? Error { get; set; }
-    public Task Completed => _completed.Task;
+    public Task Completed => completed.Task;
 
-    public int NextSpanId() => Interlocked.Increment(ref _lastSpanId);
+    public int NextSpanId() => Interlocked.Increment(ref lastSpanId);
 
-    public double SinceStart(DateTime utc) => Math.Max(0, (utc - _startedUtc).TotalMilliseconds);
+    public double SinceStart(DateTime utc) => Math.Max(0, (utc - startedUtc).TotalMilliseconds);
 
     public void Add(WireSpan span)
     {
-        lock (_spans)
+        lock (spans)
         {
-            if (_spans.Count < maxSpans) _spans.Add(span);
-            else _dropped++;
+            if (spans.Count < maxSpans) spans.Add(span);
+            else dropped++;
         }
     }
 
     public void Complete()
     {
-        _durationMs = Stopwatch.GetElapsedTime(_startedTimestamp).TotalMilliseconds;
-        _completed.TrySetResult();
+        durationMs = Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds;
+        completed.TrySetResult();
     }
 
     public WireRequest Snapshot()
     {
-        lock (_spans)
+        lock (spans)
         {
-            var complete = _completed.Task.IsCompleted;
+            var complete = completed.Task.IsCompleted;
             return new WireRequest
             {
                 Id = Id,
@@ -64,9 +64,9 @@ internal sealed class RequestCapture(object owner, int maxSpans)
                 Error = Error,
                 Complete = complete,
                 DurationMs = Math.Round(
-                    complete ? _durationMs : Stopwatch.GetElapsedTime(_startedTimestamp).TotalMilliseconds, 3),
-                DroppedSpans = _dropped,
-                Spans = [.. _spans],
+                    complete ? durationMs : Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds, 3),
+                DroppedSpans = dropped,
+                Spans = [.. spans],
             };
         }
     }

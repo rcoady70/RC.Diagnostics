@@ -64,26 +64,26 @@ public static class Diag
 /// <summary>A running span. Dispose it to stop the clock.</summary>
 public readonly struct DiagSpan : IDisposable
 {
-    private readonly Activity? _activity;
+    private readonly Activity? activity;
 
-    internal DiagSpan(Activity? activity) => _activity = activity;
+    internal DiagSpan(Activity? activity) => this.activity = activity;
 
     /// <summary>
     /// Attaches a value, such as a row count. Tags are returned by the endpoint and saved in the CSV, so don't put secrets in them.
     /// </summary>
     public DiagSpan Tag(string key, object? value)
     {
-        _activity?.SetTag(key, value);
+        activity?.SetTag(key, value);
         return this;
     }
 
     /// <summary>Marks the span as failed. Only the exception's type is recorded, not its message.</summary>
     public DiagSpan Fail(Exception exception)
     {
-        _activity?.SetStatus(ActivityStatusCode.Error);
-        _activity?.SetTag("error.type", exception.GetType().Name);
+        activity?.SetStatus(ActivityStatusCode.Error);
+        activity?.SetTag("error.type", exception.GetType().Name);
         return this;
     }
 
-    public void Dispose() => _activity?.Dispose();
+    public void Dispose() => activity?.Dispose();
 }

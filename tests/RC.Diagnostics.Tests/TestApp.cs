@@ -13,11 +13,11 @@ internal sealed class TestApp : IAsyncDisposable
 {
     // Emits what Npgsql does, so these tests don't need a database.
     private static readonly ActivitySource Npgsql = new("Npgsql");
-    private readonly WebApplication _app;
+    private readonly WebApplication app;
 
-    public Uri Address => new(_app.Urls.First());
+    public Uri Address => new(app.Urls.First());
 
-    private TestApp(WebApplication app) => _app = app;
+    private TestApp(WebApplication app) => this.app = app;
 
     public static async Task<TestApp> StartAsync(Action<DiagnosticsOptions>? configure = null, string environment = "Development")
     {
@@ -86,5 +86,5 @@ internal sealed class TestApp : IAsyncDisposable
         await Task.Delay(1);
     }
 
-    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
+    public async ValueTask DisposeAsync() => await app.DisposeAsync();
 }

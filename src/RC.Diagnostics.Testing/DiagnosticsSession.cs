@@ -26,9 +26,9 @@ public sealed class DiagnosticsSession(DiagnosticsSessionOptions? options = null
 {
     private const int ParallelFetches = 8;
 
-    private readonly ConcurrentQueue<CallRecord> _calls = new();
-    private readonly AsyncLocal<string?> _scenario = new();
-    private int _lastCall;
+    private readonly ConcurrentQueue<CallRecord> calls = new();
+    private readonly AsyncLocal<string?> scenario = new();
+    private int lastCall;
 
     internal DiagnosticsSessionOptions Options { get; } = options ?? new();
 
@@ -50,9 +50,9 @@ public sealed class DiagnosticsSession(DiagnosticsSessionOptions? options = null
     /// <summary>Labels the calls made until the result is disposed.</summary>
     public IDisposable Scenario(string name)
     {
-        var previous = _scenario.Value;
-        _scenario.Value = name;
-        return new Restore(() => _scenario.Value = previous);
+        var previous = scenario.Value;
+        scenario.Value = name;
+        return new Restore(() => scenario.Value = previous);
     }
 
     /// <summary>
@@ -61,7 +61,7 @@ public sealed class DiagnosticsSession(DiagnosticsSessionOptions? options = null
     /// </summary>
     public async Task<DiagnosticsFiles> SaveAsync(string folder, CancellationToken cancellationToken = default)
     {
-        var calls = _calls.OrderBy(call => call.Number).ToList();
+        var calls = this.calls.OrderBy(call => call.Number).ToList();
 
         // Fetched now, not after each call, so that collecting results doesn't slow down what's being measured.
         await Parallel.ForEachAsync(
@@ -89,8 +89,8 @@ public sealed class DiagnosticsSession(DiagnosticsSessionOptions? options = null
 
             var call = new CallRecord
             {
-                Number = Interlocked.Increment(ref session._lastCall),
-                Scenario = session._scenario.Value ?? "",
+                Number = Interlocked.Increment(ref session.lastCall),
+                Scenario = session.scenario.Value ?? "",
                 StartedUtc = DateTime.UtcNow,
                 Result = new WireRequest
                 {
@@ -98,7 +98,7 @@ public sealed class DiagnosticsSession(DiagnosticsSessionOptions? options = null
                     Route = RouteText.Normalise(request.RequestUri?.AbsolutePath ?? ""),
                 },
             };
-            session._calls.Enqueue(call);
+            session.calls.Enqueue(call);
 
             var started = Stopwatch.GetTimestamp();
             try

@@ -133,19 +133,19 @@ internal static class CsvReport
 
     private sealed class Csv
     {
-        private readonly StringBuilder _text = new();
-        private readonly int _columns;
+        private readonly StringBuilder text = new();
+        private readonly int columns;
 
         public Csv(params string[] columns)
         {
-            _columns = columns.Length;
+            this.columns = columns.Length;
             Add([.. columns]);
         }
 
         public void Add(params object?[] values)
         {
-            if (values.Length != _columns) throw new InvalidOperationException("A CSV row doesn't match its header.");
-            _text.AppendJoin(',', values.Select(Format)).Append('\n');
+            if (values.Length != columns) throw new InvalidOperationException("A CSV row doesn't match its header.");
+            text.AppendJoin(',', values.Select(Format)).Append('\n');
         }
 
         private static string Format(object? value)
@@ -154,7 +154,7 @@ internal static class CsvReport
             return text.AsSpan().IndexOfAny("\",\r\n") < 0 ? text : $"\"{text.Replace("\"", "\"\"")}\"";
         }
 
-        public override string ToString() => _text.ToString();
+        public override string ToString() => text.ToString();
     }
 
     private const string About = """

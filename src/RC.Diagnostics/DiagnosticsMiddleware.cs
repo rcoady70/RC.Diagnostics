@@ -20,15 +20,15 @@ internal sealed class DiagnosticsMiddleware(
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private readonly DiagnosticsOptions _options = options.Value;
-    private readonly byte[] _key = Encoding.UTF8.GetBytes(
+    private readonly DiagnosticsOptions options = options.Value;
+    private readonly byte[] key = Encoding.UTF8.GetBytes(
         string.IsNullOrEmpty(options.Value.AccessKey) ? DiagnosticsHeaders.DefaultRequestValue : options.Value.AccessKey);
 
     public Task InvokeAsync(HttpContext context)
     {
         if (!IsAllowed(context)) return next(context);
 
-        return _options.EnableEndpoint && context.Request.Path.StartsWithSegments(_options.EndpointPath, out var rest)
+        return options.EnableEndpoint && context.Request.Path.StartsWithSegments(options.EndpointPath, out var rest)
             ? SendResultAsync(context, rest.Value?.Trim('/') ?? "")
             : CaptureAsync(context);
     }
@@ -36,19 +36,19 @@ internal sealed class DiagnosticsMiddleware(
     private bool IsAllowed(HttpContext context)
     {
         var sent = context.Request.Headers[DiagnosticsHeaders.Request];
-        return sent.Count == 1 && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sent[0] ?? ""), _key);
+        return sent.Count == 1 && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sent[0] ?? ""), key);
     }
 
     private async Task CaptureAsync(HttpContext context)
     {
-        var capture = new RequestCapture(collector, _options.MaxSpansPerRequest) { Method = context.Request.Method };
+        var capture = new RequestCapture(collector, options.MaxSpansPerRequest) { Method = context.Request.Method };
         var path = (context.Request.PathBase + context.Request.Path).Value ?? "/";
-        if (_options.EnableEndpoint) store.Add(capture);
+        if (options.EnableEndpoint) store.Add(capture);
 
         context.Response.OnStarting(() =>
         {
             Describe();
-            AddHeaders(context.Response.Headers, capture.Snapshot(), _options.MaxHeaderLength);
+            AddHeaders(context.Response.Headers, capture.Snapshot(), options.MaxHeaderLength);
             return Task.CompletedTask;
         });
 

@@ -6,18 +6,18 @@ namespace RC.Diagnostics;
 /// <summary>Remembers the most recent requests so the endpoint can return them.</summary>
 internal sealed class ResultStore(IOptions<DiagnosticsOptions> options)
 {
-    private readonly ConcurrentDictionary<string, RequestCapture> _captures = new();
-    private readonly ConcurrentQueue<string> _order = new();
+    private readonly ConcurrentDictionary<string, RequestCapture> captures = new();
+    private readonly ConcurrentQueue<string> order = new();
 
     public void Add(RequestCapture capture)
     {
-        _captures[capture.Id] = capture;
-        _order.Enqueue(capture.Id);
-        while (_order.Count > options.Value.MaxStoredRequests && _order.TryDequeue(out var oldest))
+        captures[capture.Id] = capture;
+        order.Enqueue(capture.Id);
+        while (order.Count > options.Value.MaxStoredRequests && order.TryDequeue(out var oldest))
         {
-            _captures.TryRemove(oldest, out _);
+            captures.TryRemove(oldest, out _);
         }
     }
 
-    public RequestCapture? Find(string id) => _captures.GetValueOrDefault(id);
+    public RequestCapture? Find(string id) => captures.GetValueOrDefault(id);
 }
